@@ -2,12 +2,18 @@ name: Lint Code Base
 
 on: pull_request
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # actions/checkout
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -16,18 +22,21 @@ jobs:
           egress-policy: audit
 
       - name: Checkout code
-        uses: actions/checkout@ee0669bd1cc54295c223e0bb666b733df41de1c5 # v2.7.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@7c12f8017d5436eb855f1ed4399f037a36fbd9e8 # v2.5.2
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20' 
+          node-version: "20"
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm install
 
       - name: Run linter
-        run: npm run lint 
+        run: npm run lint
 
       - name: Run prettier
         run: npm run prettier
